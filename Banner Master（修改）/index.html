@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>高配电商Banner生成器</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+  <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 左侧控制台 -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <i data-lucide="sparkles"></i>
+        <h1>Banner 设计大师</h1>
+      </div>
+
+      <div class="control-sections">
+        <!-- 模块一：尺寸与预设 -->
+        <section class="panel">
+          <h2>尺寸设置</h2>
+          <div class="form-group">
+            <label>预设模板 (平台平台)</label>
+            <select id="preset-size">
+              <optgroup label="电商主图">
+                <option value="800,800">淘宝/拼多多主图 (800x800)</option>
+                <option value="1000,1000">京东/亚马逊主图 (1000x1000)</option>
+              </optgroup>
+              <optgroup label="店铺全屏">
+                <option value="1920,700" selected>PC店铺首焦 (1920x700)</option>
+                <option value="750,400">移动端轮播 (750x400)</option>
+              </optgroup>
+              <optgroup label="社交媒体">
+                <option value="1080,1080">社群分享/朋友圈 (1080x1080)</option>
+                <option value="1242,1660">小红书封面 (1242x1660)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>宽度 (px)</label>
+              <input type="number" id="canvas-width" value="1920">
+            </div>
+            <div class="form-group">
+              <label>高度 (px)</label>
+              <input type="number" id="canvas-height" value="700">
+            </div>
+          </div>
+        </section>
+
+        <!-- 模块二：背景设置 -->
+        <section class="panel">
+          <h2>背景设置</h2>
+          <div class="tabs">
+            <button class="tab-btn" data-target="bg-solid">纯色</button>
+            <button class="tab-btn" data-target="bg-gradient">渐变</button>
+            <button class="tab-btn active" data-target="bg-image">图片</button>
+          </div>
+          
+          <div class="tab-content" id="bg-solid">
+            <div class="form-group">
+              <label>纯色填充</label>
+              <div class="color-picker-wrap">
+                <input type="color" id="bg-solid-color" value="#f8f9fa">
+                <span id="bg-solid-hex">#f8f9fa</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="tab-content" id="bg-gradient">
+            <div class="form-row">
+              <div class="form-group">
+                <label>色标 1</label>
+                <input type="color" id="bg-grad-color1" value="#ff758c">
+              </div>
+              <div class="form-group">
+                <label>色标 2</label>
+                <input type="color" id="bg-grad-color2" value="#ff7eb3">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>渐变角度</label>
+              <input type="range" id="bg-grad-angle" min="0" max="360" value="135">
+            </div>
+          </div>
+
+          <div class="tab-content active" id="bg-image">
+            <div class="form-group">
+              <label>上传背景图</label>
+              <input type="file" id="bg-image-upload" accept="image/*" class="form-control">
+            </div>
+            <div class="form-group">
+              <label>缩放比例 (%)</label>
+              <input type="range" id="bg-image-scale" min="10" max="300" value="100">
+            </div>
+          </div>
+        </section>
+
+        <!-- 模块三：展台设置 -->
+        <section class="panel">
+          <h2>展台设置</h2>
+          <div class="form-group">
+            <label>选择展台样式</label>
+            <select id="booth-select">
+              <option value="">无展台</option>
+              <option value="booth/style1.png">样式 1</option>
+              <option value="booth/style2.png">样式 2</option>
+              <option value="booth/style3.png">样式 3</option>
+              <option value="booth/style4.png">样式 4</option>
+              <option value="booth/style5.png" selected>样式 5</option>
+              <option value="booth/style6.png">样式 6</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>展台缩放大小 (px)</label>
+            <input type="range" id="booth-scale" min="100" max="1500" value="500">
+          </div>
+        </section>
+
+        <!-- 模块四：图片素材 -->
+        <section class="panel">
+          <h2>产品图素材</h2>
+          <div class="upload-area" id="upload-area">
+            <i data-lucide="upload-cloud"></i>
+            <p>点击或拖拽上传产品图(PNG/JPG)</p>
+            <input type="file" id="image-upload" multiple accept="image/*" hidden>
+          </div>
+          <div class="image-list" id="image-list">
+            <!-- 缩略图生成处 -->
+          </div>
+        </section>
+
+        <!-- 模块四：文案排版 -->
+        <section class="panel">
+          <h2>营销文案</h2>
+          
+          <div class="text-block">
+            <div class="form-group">
+              <label>主标题配置 (尺寸与颜色依然生效)</label>
+              <div id="editor-title" style="background:#fff; color:#000; min-height:80px; border-radius:4px; margin-bottom:8px;"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>字号</label>
+                <input type="number" id="title-size" value="72">
+              </div>
+              <div class="form-group">
+                <label>颜色</label>
+                <input type="color" id="title-color" value="#111111">
+              </div>
+            </div>
+          </div>
+
+          <div class="text-block mt-4">
+            <div class="form-group">
+              <label>副标题配置</label>
+              <div id="editor-subtitle" style="background:#fff; color:#000; min-height:60px; border-radius:4px; margin-bottom:8px;"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>字号</label>
+                <input type="number" id="subtitle-size" value="32">
+              </div>
+              <div class="form-group">
+                <label>颜色</label>
+                <input type="color" id="subtitle-color" value="#666666">
+              </div>
+            </div>
+          </div>
+
+          <div class="text-block mt-4">
+            <div class="form-group">
+              <label>价格/利益点</label>
+              <input type="text" id="text-price" value="全场¥199起">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>字号</label>
+                <input type="number" id="price-size" value="48">
+              </div>
+              <div class="form-group">
+                <label>颜色</label>
+                <input type="color" id="price-color" value="#e53e3e">
+              </div>
+            </div>
+          </div>
+          
+          <div class="text-block mt-4">
+            <div class="form-group">
+              <label>按钮文案</label>
+              <input type="text" id="text-button" value="立即抢购">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>颜色</label>
+                <input type="color" id="button-color" value="#D32F2F">
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="export-actions">
+          <button class="btn primary full-width" id="btn-export"><i data-lucide="download"></i> 导出图片</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 侧边栏拖拽调柄 -->
+    <div class="sidebar-resizer" id="sidebar-resizer">
+      <div class="resizer-handle"></div>
+    </div>
+
+    <!-- 右侧预览区 -->
+    <main class="preview-area">
+      <div class="preview-toolbar">
+        <div class="zoom-controls">
+          <button class="icon-btn" id="zoom-out"><i data-lucide="zoom-out"></i></button>
+          <span id="zoom-level">100%</span>
+          <button class="icon-btn" id="zoom-in"><i data-lucide="zoom-in"></i></button>
+          <button class="icon-btn" id="zoom-fit" title="适应屏幕"><i data-lucide="maximize"></i></button>
+        </div>
+        <div class="view-toggles">
+          <label class="toggle">
+            <input type="checkbox" id="toggle-guides">
+            <span class="slider"></span>
+            <span class="label-text">安全辅助线</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="canvas-wrapper" id="canvas-wrapper">
+        <div id="viewport-box" class="viewport-box">
+          <div class="viewport" id="viewport">
+            <!-- 实际渲染且供导出的DOM元素 -->
+          <div id="banner-canvas" class="banner-canvas">
+            <!-- 动态注入的背景 -->
+            <div class="canvas-bg" id="canvas-bg"></div>
+            
+            <!-- 展台容器 -->
+            <div class="canvas-booths" id="booth-layer"></div>
+            
+            <!-- 图片图层容器 -->
+            <div class="canvas-layers" id="image-layers"></div>
+            
+            <!-- 文本容器 -->
+            <div class="canvas-texts">
+              <div id="layer-title" class="draggable-text text-layer title" data-id="title">
+                <div class="content"></div>
+              </div>
+              <div id="layer-subtitle" class="draggable-text text-layer subtitle" data-id="subtitle">
+                <div class="content"></div>
+              </div>
+              <div id="layer-price" class="draggable-text text-layer price" data-id="price">
+                <div class="content"></div>
+              </div>
+              <div id="layer-button" class="draggable-text text-layer button" data-id="button">
+                <div class="btn-box"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 导出格式选择弹窗 -->
+  <div id="export-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>选择导出格式</h3>
+        <button class="close-modal" id="close-export-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <button class="btn primary full-width" id="modal-export-png"><i data-lucide="image"></i> 导出为 PNG</button>
+        <button class="btn primary full-width mt-4" id="modal-export-jpg"><i data-lucide="image"></i> 导出为 JPG</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>
